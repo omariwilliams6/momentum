@@ -108,14 +108,18 @@ export function screenHalal(input: HalalInput): HalalResult {
   let incomplete = false;
   let worst: 'pass' | 'review' | 'fail' = 'pass';
 
-  const worsen = (v: 'pass' | 'review' | 'fail') => {
-    if (v === 'fail') worst = 'fail';
-    else if (v === 'review' && worst !== 'fail') worst = 'review';
+  // Mutating `worst` from inside a closure defeats TS control-flow analysis
+  // (it still thinks `worst` is 'pass' at the verdict line), so worsen
+  // returns the new value and every call site reassigns.
+  const worsen = (current: 'pass' | 'review' | 'fail', v: 'pass' | 'review' | 'fail') => {
+    if (v === 'fail' || current === 'fail') return 'fail' as const;
+    if (v === 'review' || current === 'review') return 'review' as const;
+    return current;
   };
 
   // 1 — activity. No ratio rescues this.
   if (flags.length > 0) {
-    worsen('fail');
+    worst = worsen(worst, 'fail');
     reasons.push(`business activity: ${flags.join(', ')}`);
   }
 
@@ -135,7 +139,7 @@ export function screenHalal(input: HalalInput): HalalResult {
     reasons.push('total debt not reported — debt ratio unknown');
   } else {
     const v = check(debtRatioPct, DEBT_LIMIT_PCT);
-    worsen(v);
+    worst = worsen(worst, v);
     reasons.push(`debt/mcap ${debtRatioPct.toFixed(1)}% (limit ${DEBT_LIMIT_PCT}%)${suffix(v)}`);
   }
 
@@ -144,7 +148,7 @@ export function screenHalal(input: HalalInput): HalalResult {
     reasons.push('cash and short-term investments not reported — liquidity ratio unknown');
   } else {
     const v = check(liquidRatioPct, LIQUID_LIMIT_PCT);
-    worsen(v);
+    worst = worsen(worst, v);
     reasons.push(`liquid/mcap ${liquidRatioPct.toFixed(1)}% (limit ${LIQUID_LIMIT_PCT}%)${suffix(v)}`);
   }
 
@@ -155,7 +159,7 @@ export function screenHalal(input: HalalInput): HalalResult {
     reasons.push('non-compliant income could not be isolated from revenue');
   } else {
     const v = check(nonCompliantIncomePct, NON_COMPLIANT_INCOME_LIMIT_PCT);
-    worsen(v);
+    worst = worsen(worst, v);
     reasons.push(
       `non-compliant income ${nonCompliantIncomePct.toFixed(1)}% of revenue (limit ${NON_COMPLIANT_INCOME_LIMIT_PCT}%)${suffix(v)}`,
     );
