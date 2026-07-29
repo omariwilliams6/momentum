@@ -1,0 +1,31 @@
+name = "momentum"
+main = "src/index.ts"
+compatibility_date = "2026-07-01"
+
+# The cron. This is the "fetches on its own" part — the scan runs whether or
+# not the dashboard is open. Every 5 minutes during the US session; the
+# scheduled handler exits immediately outside market hours, so weekends and
+# overnight cost nothing.
+#
+# 08:00-20:05 UTC covers US pre-market through after-hours across both DST
+# shifts. Trim it if you want to spend fewer calls.
+[triggers]
+crons = ["*/5 8-20 * * 1-5"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "trade-journal"
+database_id = "dfba1214-47c6-4f3e-86e0-01ba09344d3b"
+
+# Create with:  npx wrangler kv namespace create CACHE
+# then paste the id it prints in here.
+[[kv_namespaces]]
+binding = "CACHE"
+id = "REPLACE_ME"
+
+# NO SECRETS IN THIS FILE. Ever.
+#   npx wrangler secret put FMP_API_KEY
+#   npx wrangler secret put ALPHAVANTAGE_API_KEY
+# Local dev reads .dev.vars, which is gitignored.
+[vars]
+FMP_LIVE_QUOTE = "false"

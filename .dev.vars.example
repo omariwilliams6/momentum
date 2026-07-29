@@ -1,0 +1,20 @@
+# Copy to `.dev.vars` and fill in. `.dev.vars` is gitignored — keep it that way.
+# In production these are Worker secrets, not vars:
+#   npx wrangler secret put FMP_API_KEY
+
+# Free: https://site.financialmodelingprep.com/developer/docs
+# Gives movers, float, volume, market cap, sector, peers.
+FMP_API_KEY=
+
+# Free (25 calls/DAY): https://www.alphavantage.co/support/#api-key
+# Gives split history, news, balance sheet, income statement.
+ALPHAVANTAGE_API_KEY=
+
+# Set to "true" ONLY if your FMP plan includes the real-time /quote endpoint.
+# Left false, the app has no live price and refuses to greenlit anything —
+# which is the correct behaviour, not a bug.
+FMP_LIVE_QUOTE=false
+
+# Signals 5 and 6. Nothing reads these yet; they are the slots.
+SOCIAL_API_KEY=
+SHORT_INTEREST_API_KEY=
